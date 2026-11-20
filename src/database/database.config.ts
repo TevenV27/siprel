@@ -1,5 +1,6 @@
 import { TypeOrmModuleOptions } from '@nestjs/typeorm';
 import { Libro } from 'src/libros/libro.entity';
+import { Estudiante } from 'src/estudiantes/estudiante.entity';
 
 export const databaseConfig: TypeOrmModuleOptions = {
     type: 'postgres',
@@ -8,6 +9,6 @@ export const databaseConfig: TypeOrmModuleOptions = {
     username: process.env.DB_USER ?? 'tevendev',
     password: process.env.DB_PASSWORD ?? '',
     database: process.env.DB_NAME ?? 'siprel_bd',
-    entities: [Libro],
+    entities: [Libro, Estudiante],
     synchronize: true,
 }
