@@ -1,20 +1,23 @@
-import { Column, Entity, OneToMany, PrimaryGeneratedColumn } from "typeorm";
+import { Column, Entity, OneToMany, PrimaryGeneratedColumn } from 'typeorm';
+import { Prestamo } from '../prestamos/prestamo.entity';
 
 @Entity('libros')
 export class Libro {
+  @PrimaryGeneratedColumn()
+  id!: number;
 
-    @PrimaryGeneratedColumn()
-    id!: number;
+  @Column({ unique: true })
+  isbn!: string;
 
-    @Column()
-    isbn!: string;
+  @Column()
+  titulo!: string;
 
-    @Column()
-    titulo!: string;
+  @Column()
+  autor!: string;
 
-    @Column()
-    autor!: string;
+  @Column()
+  cantidadTotal!: number;
 
-    @Column()
-    cantidad!: number;
+  @OneToMany(() => Prestamo, (prestamo) => prestamo.libro)
+  prestamos!: Prestamo[];
 }

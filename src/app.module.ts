@@ -1,13 +1,12 @@
 import { Module } from '@nestjs/common';
-import { AppController } from './app.controller';
-import { AppService } from './app.service';
+import { DatabaseModule } from './database/database.module';
+import { AuthModule } from './auth/auth.module';
 import { LibrosModule } from './libros/libros.module';
-
-import { DatabaseModule } from './database/database.modulo';
+import { EstudiantesModule } from './estudiantes/estudiantes.module';
+import { PrestamosModule } from './prestamos/prestamos.module';
+import { DevolucionesModule } from './devoluciones/devoluciones.module';
 
 @Module({
-  imports: [LibrosModule, DatabaseModule],
-  controllers: [AppController],
-  providers: [AppService],
+  imports: [DatabaseModule, AuthModule, LibrosModule, EstudiantesModule, PrestamosModule, DevolucionesModule],
 })
-export class AppModule { }
+export class AppModule {}

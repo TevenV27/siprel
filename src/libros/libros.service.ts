@@ -1,60 +1,86 @@
-import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
-import { InventarioService } from 'src/database/inventario.service';
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, ILike, EntityManager } from 'typeorm';
+import { EntityManager, ILike, Repository } from 'typeorm';
+import { InventarioService } from '../database/inventario.service';
 import { Libro } from './libro.entity';
 import { GuardarLibroDto } from './dto/guardar-libro.dto';
 
 @Injectable()
 export class LibrosService {
-    constructor(
-        @InjectRepository(Libro) private readonly libros: Repository<Libro>,
-        private readonly inventarioService: InventarioService
-    ) { }
+  constructor(
+    @InjectRepository(Libro) private readonly libros: Repository<Libro>,
+    private readonly inventario: InventarioService,
+  ) {}
 
-    async listar(buscar = '') {
-        const filtro = ILike(`%${buscar}%`)
-        const libros = await this.libros.find({
-            where: [{ titulo: filtro }, { autor: filtro }, { isbn: filtro }],
-            order: { titulo: 'ASC' }
-        })
-        return libros.map(libro => ({
-            id: libro.id,
-            titulo: libro.titulo,
-            autor: libro.autor,
-            isbn: libro.isbn
-        }))
-    }
+  private presentar(libro: Libro) {
+    const prestados = libro.prestamos
+      .filter((prestamo) => !prestamo.devuelto)
+      .reduce((total, prestamo) => total + prestamo.cantidad, 0);
+    return {
+      id: libro.id,
+      isbn: libro.isbn,
+      titulo: libro.titulo,
+      autor: libro.autor,
+      cantidadTotal: libro.cantidadTotal,
+      cantidad: libro.cantidadTotal - prestados,
+    };
+  }
 
-    async crear(datos: GuardarLibroDto) {
-        return this.inventarioService.ejecutar(async (manager) => {
-            const repositorio = manager.getRepository(Libro);
-            const libro = await repositorio.save(repositorio.create(datos))
-            return 'Libro creado correctamente: ' + libro.titulo
-        })
-    }
+  async listar(buscar = '') {
+    const filtro = ILike(`%${buscar.trim()}%`);
+    const libros = await this.libros.find({
+      where: [{ titulo: filtro }, { autor: filtro }, { isbn: filtro }],
+      relations: { prestamos: true },
+      order: { titulo: 'ASC' },
+    });
+    return libros.map((libro) => this.presentar(libro));
+  }
 
-    async actualizar(id: number, datos: GuardarLibroDto) {
-        return this.inventarioService.ejecutar(async (manager) => {
-            const repositorio = manager.getRepository(Libro);
-            const libro = await repositorio.findOne({ where: { id } });
-            if (!libro) {
-                throw new HttpException('Libro no encontrado', HttpStatus.NOT_FOUND);
-            }
-            await repositorio.update(id, datos)
-            return 'Libro actualizado correctamente: ' + libro.titulo
-        })
-    }
+  async catalogo(buscar = '') {
+    const libros = await this.libros.find({
+      where: { titulo: ILike(`%${buscar.trim()}%`) },
+      relations: { prestamos: true },
+      order: { titulo: 'ASC' },
+    });
+    return libros.map((libro) => {
+      const disponible = this.presentar(libro);
+      return { id: disponible.id, titulo: disponible.titulo, cantidad: disponible.cantidad };
+    });
+  }
 
-    async eliminar(id: number) {
-        return this.inventarioService.ejecutar(async (manager) => {
-            const repositorio = manager.getRepository(Libro);
-            const libro = await repositorio.findOne({ where: { id } });
-            if (!libro) {
-                throw new HttpException('Libro no encontrado', HttpStatus.NOT_FOUND);
-            }
-            await repositorio.delete(id)
-            return 'Libro eliminado correctamente: ' + libro.titulo
-        })
-    }
-}   
+  async obtener(id: number, manager: EntityManager = this.libros.manager) {
+    const libro = await manager.getRepository(Libro).findOne({
+      where: { id },
+      relations: { prestamos: true },
+    });
+    if (!libro) throw new NotFoundException('Libro no encontrado');
+    return this.presentar(libro);
+  }
+
+  crear(datos: GuardarLibroDto) {
+    return this.inventario.ejecutar(async (manager) => {
+      const repositorio = manager.getRepository(Libro);
+      const libro = await repositorio.save(repositorio.create(datos));
+      return this.obtener(libro.id, manager);
+    });
+  }
+
+  actualizar(id: number, datos: GuardarLibroDto) {
+    return this.inventario.ejecutar(async (manager) => {
+      const libro = await this.obtener(id, manager);
+      if (datos.cantidadTotal < libro.cantidadTotal - libro.cantidad) {
+        throw new ConflictException('La cantidad total no puede ser menor que la cantidad prestada');
+      }
+      await manager.getRepository(Libro).update(id, datos);
+      return this.obtener(id, manager);
+    });
+  }
+
+  eliminar(id: number) {
+    return this.inventario.ejecutar(async (manager) => {
+      await this.obtener(id, manager);
+      await manager.getRepository(Libro).delete(id);
+      return { mensaje: 'Libro eliminado' };
+    });
+  }
+}

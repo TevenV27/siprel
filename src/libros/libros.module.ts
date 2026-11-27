@@ -1,16 +1,15 @@
 import { Module } from '@nestjs/common';
-import { LibrosController } from './libros.controller';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { Libro } from './libro.entity';
+import { DatabaseModule } from '../database/database.module';
+import { LibrosController } from './libros.controller';
 import { LibrosService } from './libros.service';
-import { DatabaseModule } from 'src/database/database.modulo';
-
+import { Libro } from './libro.entity';
+import { CatalogoController } from './catalogo.controller';
 
 @Module({
   imports: [TypeOrmModule.forFeature([Libro]), DatabaseModule],
-  controllers: [LibrosController],
+  controllers: [LibrosController, CatalogoController],
   providers: [LibrosService],
-  exports: [LibrosService]
-
+  exports: [LibrosService],
 })
-export class LibrosModule { }
+export class LibrosModule {}

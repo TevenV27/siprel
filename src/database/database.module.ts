@@ -4,8 +4,8 @@ import { databaseConfig } from './database.config';
 import { InventarioService } from './inventario.service';
 
 @Module({
-    imports: [TypeOrmModule.forRoot(databaseConfig)],
-    providers: [InventarioService],
-    exports: [InventarioService]
+  imports: [TypeOrmModule.forRoot(databaseConfig)],
+  providers: [InventarioService],
+  exports: [InventarioService],
 })
-export class DatabaseModule { }
+export class DatabaseModule {}

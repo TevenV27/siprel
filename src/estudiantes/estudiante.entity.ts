@@ -1,20 +1,19 @@
-import { Column, Entity, PrimaryGeneratedColumn } from "typeorm";
+import { Column, Entity, PrimaryGeneratedColumn } from 'typeorm';
 
 @Entity('estudiantes')
 export class Estudiante {
+  @PrimaryGeneratedColumn()
+  id!: number;
 
-    @PrimaryGeneratedColumn()
-    id!: number;
+  @Column({ unique: true })
+  documento!: string;
 
-    @Column()
-    documento!: string;
+  @Column()
+  nombreCompleto!: string;
 
-    @Column()
-    nombreCompleto!: string;
+  @Column()
+  grado!: string;
 
-    @Column()
-    grado!: string;
-
-    @Column({ default: '' })
-    observaciones!: string;
+  @Column({ default: '' })
+  observaciones!: string;
 }
